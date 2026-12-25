@@ -1,0 +1,39 @@
+name: Build Racing Legends 3D Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'godot/**'
+      - '.github/workflows/godot-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Export 3D Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build Godot Android project
+        id: godot
+        uses: mlm-games/godot-build-action@v1
+        with:
+          EXPORT_PRESET_NAME: "Android arm64"
+          PROJECT_DIR: godot
+          GODOT_VER: "4.3.0-stable"
+          DEBUG_MODE: "true"
+          EXPORT_DIR: builds
+          VERBOSE_IMPORT: "true"
+
+      - name: Upload Racing Legends 3D APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RacingLegends-3D-Android
+          path: ${{ steps.godot.outputs.build }}/RacingLegends3D.apk
+          if-no-files-found: error
+          retention-days: 14
