@@ -19,21 +19,36 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Build Godot Android project
-        id: godot
-        uses: mlm-games/godot-build-action@v1
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Export Godot Android project
+        id: export
+        uses: firebelley/godot-export@v8.0.0
         with:
-          EXPORT_PRESET_NAME: "Android arm64"
-          PROJECT_DIR: godot
-          GODOT_VER: "4.3.0-stable"
-          DEBUG_MODE: "true"
-          EXPORT_DIR: builds
-          VERBOSE_IMPORT: "true"
+          godot_executable_download_url: https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          godot_export_templates_download_url: https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          relative_project_path: ./godot
+          export_debug: true
+          presets_to_export: Android arm64
+
+      - name: Locate APK
+        id: apk
+        shell: bash
+        run: |
+          APK="$(find godot -type f -name '*.apk' | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "Godot export completed without producing an APK."
+            find godot -maxdepth 4 -type f | sort | tail -80
+            exit 1
+          fi
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "APK created at $APK"
 
       - name: Upload Racing Legends 3D APK
         uses: actions/upload-artifact@v4
         with:
           name: RacingLegends-3D-Android
-          path: ${{ steps.godot.outputs.build }}/RacingLegends3D.apk
+          path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
