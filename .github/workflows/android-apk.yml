@@ -1,32 +1,27 @@
-name: Build Racing Legends APK
+name: Legacy 2D prototype build (manual only)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build legacy 2D prototype
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
       - name: Install Android SDK packages
         shell: bash
         run: |
@@ -36,17 +31,14 @@ jobs:
             echo "Could not locate Android sdkmanager under $SDK_ROOT"
             exit 1
           fi
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Build debug APK
+      - name: Build legacy APK
         run: gradle --no-daemon assembleDebug
-
-      - name: Upload APK
+      - name: Upload legacy APK
         uses: actions/upload-artifact@v4
         with:
-          name: RacingLegends-debug
+          name: RacingLegends-legacy-2D
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
