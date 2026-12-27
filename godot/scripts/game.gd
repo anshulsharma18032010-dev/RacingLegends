@@ -299,19 +299,21 @@ func _process(delta: float) -> void:
 		_finish_race()
 
 func _crash() -> void:
+	if crashed:
+		return
 	crashed = true
 	game_started = false
 	speed = 0.0
 	coins += 150 + int(distance * 100.0) + int(drift_score / 10)
 	_save_progress()
-	message_label.text = "CRASH!\nReward saved — tap to restart"
-	message_label.mouse_filter = Control.MOUSE_FILTER_STOP
-	message_label.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed:
-			get_tree().reload_current_scene()
-		if event is InputEventScreenTouch and event.pressed:
-			get_tree().reload_current_scene()
-	)
+	menu_layer.visible = true
+	var col := _page("RACE OVER")
+	var info := Label.new()
+	info.text = "Traffic collision. Distance: %.2f km. Credits earned: %d" % [distance, 150 + int(distance * 100.0) + int(drift_score / 10)]
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(info)
+	_add_menu_button(col, "RETRY RACE", func(): _start_race(race_mode))
+	_add_menu_button(col, "MAIN MENU", _show_home)
 
 func _load_progress() -> void:
 	var cfg := ConfigFile.new()
