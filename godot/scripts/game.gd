@@ -43,15 +43,19 @@ const TRACKS := ["Himalayan Pass", "Tokyo Neon Run", "Venice Coastline", "Icelan
 const CARS := [["Toyota GR Supra", "Toyota", 0, 78], ["BMW M4 Competition", "BMW", 4200, 82], ["Porsche 911 GT3 RS", "Porsche", 9000, 91], ["Audi R8 V10 Performance", "Audi", 11000, 94], ["Nissan GT-R Nismo", "Nissan", 12500, 96], ["Chevrolet Corvette Z06", "Chevrolet", 15000, 99], ["Ford Mustang Shelby GT500", "Ford", 16500, 101], ["Mercedes-AMG GT R", "Mercedes-AMG", 19000, 104], ["McLaren 570S", "McLaren", 22000, 108], ["Lamborghini Huracan EVO", "Lamborghini", 28000, 112], ["Ferrari 488 Pista", "Ferrari", 32000, 115], ["Porsche 918 Spyder", "Porsche", 38000, 119], ["McLaren 720S", "McLaren", 44000, 123], ["Lamborghini Aventador SVJ", "Lamborghini", 50000, 126], ["Ferrari SF90 Stradale", "Ferrari", 56000, 130], ["Bugatti Chiron", "Bugatti", 68000, 138], ["Koenigsegg Jesko", "Koenigsegg", 82000, 145], ["Pagani Huayra", "Pagani", 90000, 142], ["Aston Martin Valkyrie", "Aston Martin", 96000, 148], ["Rimac Nevera", "Rimac", 105000, 150]]
 
 func _ready() -> void:
+	# Bring up the interface first so a 3D setup problem cannot leave
+	# the player staring at the renderer's plain blue clear colour.
 	_load_progress()
-	_build_world()
-	_build_player()
-	_build_nitro_effects()
-	_build_traffic()
 	_build_ui()
 	_build_menu()
 	_show_home()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+	# Build the 3D scene after the menu is already visible.
+	_build_world()
+	_build_player()
+	_build_nitro_effects()
+	_build_traffic()
 
 func _mat(color: Color, roughness := 0.85) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
