@@ -283,7 +283,7 @@ func _process(delta: float) -> void:
 		if npc.position.z > 18.0:
 			npc.position.z = -randf_range(300.0, 420.0)
 			npc.position.x = [-4.5, 0.0, 4.5][randi() % 3]
-		if abs(npc.position.z - car.position.z) < 2.7 and abs(npc.position.x - car.position.x) < 1.65:
+		if abs(npc.position.z - car.position.z) < 2.15 and abs(npc.position.x - car.position.x) < 1.35:
 			_crash()
 			return
 	for item in scenery:
@@ -321,7 +321,7 @@ func _load_progress() -> void:
 		coins = int(cfg.get_value("career", "coins", 2500))
 		selected_car = str(cfg.get_value("garage", "selected_car", "Starter GT"))
 		selected_track = str(cfg.get_value("career", "track", "Himalayan Pass"))
-		owned_cars = cfg.get_value("garage", "owned_cars", ["Starter GT"])
+		owned_cars = cfg.get_value("garage", "owned_cars", ["Toyota GR Supra"])
 		upgrades = cfg.get_value("garage", "upgrades", upgrades)
 		daily_claimed_date = str(cfg.get_value("rewards", "daily_date", ""))
 
