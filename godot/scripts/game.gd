@@ -487,9 +487,14 @@ func _start_race(mode: String) -> void:
 	game_started = true
 	menu_layer.visible = false
 	message_label.text = ""
+	var base_speed := 72.0
+	for item in CARS:
+		if item[0] == selected_car:
+			base_speed = float(item[3])
+			break
 	var engine_bonus := int(upgrades.get("Engine", 0)) * 3
 	var pro_bonus := int(upgrades.get("PRO", 0)) * 2
-	max_speed = max_speed + float(engine_bonus + pro_bonus)
+	max_speed = base_speed + float(engine_bonus + pro_bonus)
 	car.position = Vector3(0, 0, PLAYER_Z)
 	car.rotation = Vector3.ZERO
 	for i in range(traffic.size()):
