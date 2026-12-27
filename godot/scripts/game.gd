@@ -27,9 +27,9 @@ var game_started := false
 var menu_layer: CanvasLayer
 var menu_root: Control
 var coins := 2500
-var selected_car := "Starter GT"
+var selected_car := "Toyota GR Supra"
 var selected_track := "Himalayan Pass"
-var owned_cars: Array = ["Starter GT"]
+var owned_cars: Array = ["Toyota GR Supra"]
 var upgrades := {"Engine": 0, "Tires": 0, "Drivetrain": 0, "Suspension": 0, "PRO": 0}
 var daily_claimed_date := ""
 var drift_score := 0
@@ -319,7 +319,7 @@ func _load_progress() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://racing_legends.cfg") == OK:
 		coins = int(cfg.get_value("career", "coins", 2500))
-		selected_car = str(cfg.get_value("garage", "selected_car", "Starter GT"))
+		selected_car = str(cfg.get_value("garage", "selected_car", "Toyota GR Supra"))
 		selected_track = str(cfg.get_value("career", "track", "Himalayan Pass"))
 		owned_cars = cfg.get_value("garage", "owned_cars", ["Toyota GR Supra"])
 		upgrades = cfg.get_value("garage", "upgrades", upgrades)
