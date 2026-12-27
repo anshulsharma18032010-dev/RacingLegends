@@ -58,6 +58,12 @@ jobs:
           EOF
           cat "$HOME/.config/godot/editor_settings-4.tres"
 
+      - name: Start Android Debug Bridge
+        shell: bash
+        run: |
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          "$ANDROID_HOME/platform-tools/adb" devices
+
       - name: Export Godot Android project
         id: export
         uses: firebelley/godot-export@v8.0.0
