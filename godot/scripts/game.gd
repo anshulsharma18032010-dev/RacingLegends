@@ -18,6 +18,9 @@ var speed_label: Label
 var distance_label: Label
 var message_label: Label
 var nitro_bar: ProgressBar
+var nitro_flames: Array[MeshInstance3D] = []
+var progress_label: Label
+var race_hud_panel: PanelContainer
 var left_down := false
 var right_down := false
 var gas_down := false
@@ -43,6 +46,7 @@ func _ready() -> void:
 	_load_progress()
 	_build_world()
 	_build_player()
+	_build_nitro_effects()
 	_build_traffic()
 	_build_ui()
 	_build_menu()
@@ -74,6 +78,9 @@ func _build_world() -> void:
 	env.ambient_light_color = Color(0.75, 0.82, 0.95)
 	env.ambient_light_energy = 0.8
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.62, 0.72, 0.82)
+	env.fog_density = 0.004
 	sky.environment = env
 	add_child(sky)
 
@@ -109,6 +116,7 @@ func _build_world() -> void:
 			add_child(mountain)
 			scenery.append(mountain)
 	_add_trees()
+	_add_roadside_details()
 
 func _add_trees() -> void:
 	for side in [-1.0, 1.0]:
@@ -135,6 +143,20 @@ func _add_trees() -> void:
 			tree.add_child(crown)
 			add_child(tree)
 			scenery.append(tree)
+
+func _add_roadside_details() -> void:
+	var rail_mat := _mat(Color(0.34, 0.39, 0.44), 0.38)
+	var post_mat := _mat(Color(0.22, 0.26, 0.30), 0.48)
+	var sign_mat := _mat(Color(0.04, 0.24, 0.34), 0.42)
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(0.18, 0.42, ROAD_LENGTH), Vector3(side * 9.0, 0.52, -150.0), rail_mat)
+		for i in range(42):
+			var z := 48.0 - i * 9.5
+			_box(self, Vector3(0.22, 0.95, 0.22), Vector3(side * 9.0, 0.35, z), post_mat)
+			if i % 7 == 0:
+				var sign := _box(self, Vector3(0.12, 1.15, 2.1), Vector3(side * 10.8, 2.0, z - 3.0), sign_mat)
+				sign.rotation.y = PI / 2.0 if side < 0.0 else -PI / 2.0
+				_box(self, Vector3(0.08, 0.12, 1.5), Vector3(side * 10.70, 2.05, z - 3.0), _mat(Color(0.2, 0.85, 1.0), 0.25))
 
 func _make_car(parent: Node3D, paint: Color) -> Node3D:
 	var vehicle := Node3D.new()
@@ -194,7 +216,27 @@ func _build_player() -> void:
 	camera.current = true
 	car.add_child(camera)
 	camera.position = Vector3(0, 5.4, 12.5)
+	camera.fov = 74.0
 	camera.look_at(Vector3(0, 0.8, -7), Vector3.UP)
+
+func _build_nitro_effects() -> void:
+	for side in [-0.48, 0.48]:
+		var flame := MeshInstance3D.new()
+		var flame_mesh := SphereMesh.new()
+		flame_mesh.radius = 0.22
+		flame_mesh.height = 0.72
+		flame.mesh = flame_mesh
+		flame.position = Vector3(side, 0.55, 2.28)
+		flame.scale = Vector3(0.65, 1.35, 0.65)
+		var flame_mat := StandardMaterial3D.new()
+		flame_mat.albedo_color = Color(0.08, 0.65, 1.0, 0.82)
+		flame_mat.emission_enabled = true
+		flame_mat.emission = Color(0.02, 0.38, 1.0)
+		flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		flame.material_override = flame_mat
+		flame.visible = false
+		car.add_child(flame)
+		nitro_flames.append(flame)
 
 func _build_traffic() -> void:
 	for i in range(9):
@@ -244,6 +286,12 @@ func _build_ui() -> void:
 	_make_button(panel, "GAS", Vector2(960, 535), Vector2(135, 125), func(): gas_down = true, func(): gas_down = false)
 	_make_button(panel, "NITRO", Vector2(820, 465), Vector2(120, 78), func(): nitro_down = true, func(): nitro_down = false)
 
+	progress_label = Label.new()
+	progress_label.position = Vector2(980, 24)
+	progress_label.add_theme_font_size_override("font_size", 24)
+	progress_label.add_theme_color_override("font_color", Color.WHITE)
+	panel.add_child(progress_label)
+
 	message_label = Label.new()
 	message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	message_label.position = Vector2(-250, -45)
@@ -277,6 +325,12 @@ func _process(delta: float) -> void:
 
 	car.position.x = clamp(car.position.x + steer_input * (5.5 + speed * 0.055) * delta, -6.3, 6.3)
 	car.rotation.z = lerp(car.rotation.z, -steer_input * 0.12, 7.0 * delta)
+	car.rotation.y = lerp(car.rotation.y, -steer_input * 0.055, 5.0 * delta)
+	if camera:
+		camera.fov = lerpf(camera.fov, 82.0 if nitro_down and nitro > 0.0 else 74.0, 3.5 * delta)
+	for flame in nitro_flames:
+		flame.visible = nitro_down and nitro > 0.0
+		flame.scale.y = randf_range(1.0, 1.8) if flame.visible else 0.0
 	distance += speed * delta * 0.055
 	for npc in traffic:
 		npc.position.z += speed * delta
@@ -293,6 +347,7 @@ func _process(delta: float) -> void:
 	speed_label.text = "SPEED  %03d km/h" % int(speed * 2.1)
 	distance_label.text = "DISTANCE  %.2f km   DRIFT %d" % [distance, drift_score]
 	nitro_bar.value = nitro
+	progress_label.text = "%d%%" % int(clampf(distance / 2.0 * 100.0, 0.0, 100.0))
 	if abs(steer_input) > 0.6 and speed > 38.0:
 		drift_score += int(delta * speed * 0.7)
 	if distance >= 2.0:
@@ -649,6 +704,9 @@ func _start_race(mode: String) -> void:
 	game_started = true
 	menu_layer.visible = false
 	message_label.text = ""
+	for flame in nitro_flames:
+		flame.visible = false
+		flame.scale.y = 0.0
 	var base_speed := 72.0
 	for item in CARS:
 		if item[0] == selected_car:
