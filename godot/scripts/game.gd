@@ -23,12 +23,30 @@ var right_down := false
 var gas_down := false
 var brake_down := false
 var nitro_down := false
+var game_started := false
+var menu_layer: CanvasLayer
+var menu_root: Control
+var coins := 2500
+var selected_car := "Starter GT"
+var selected_track := "Himalayan Pass"
+var owned_cars: Array = ["Starter GT"]
+var upgrades := {"Engine": 0, "Tires": 0, "Drivetrain": 0, "Suspension": 0, "PRO": 0}
+var daily_claimed_date := ""
+var drift_score := 0
+var race_time := 0.0
+var race_mode := "Career"
+var race_reward_claimed := false
+const TRACKS := ["Himalayan Pass", "Tokyo Neon Run", "Venice Coastline", "Iceland Ring", "Nevada Desert"]
+const CARS := [["Starter GT", "Racing Legends", 0, 72], ["BMW M4 Competition", "BMW", 4200, 82], ["Porsche 911 GT3 RS", "Porsche", 9000, 91], ["Audi R8 V10", "Audi", 11000, 94], ["Nissan GT-R Nismo", "Nissan", 12500, 96], ["Chevrolet Corvette Z06", "Chevrolet", 15000, 99], ["Ford Mustang Shelby GT500", "Ford", 16500, 101], ["McLaren 570S", "McLaren", 22000, 108], ["Lamborghini Huracan EVO", "Lamborghini", 28000, 112], ["Ferrari 488 Pista", "Ferrari", 32000, 115], ["Porsche 918 Spyder", "Porsche", 38000, 119], ["McLaren 720S", "McLaren", 44000, 123], ["Lamborghini Aventador SVJ", "Lamborghini", 50000, 126], ["Ferrari SF90 Stradale", "Ferrari", 56000, 130], ["Bugatti Chiron", "Bugatti", 68000, 138], ["Koenigsegg Jesko", "Koenigsegg", 82000, 145], ["Ducati Panigale V4", "Ducati • motorcycle", 12000, 106], ["BMW S 1000 RR", "BMW Motorrad • motorcycle", 13500, 110], ["Kawasaki Ninja H2R", "Kawasaki • motorcycle", 24000, 128], ["KTM 1290 Super Duke R", "KTM • motorcycle", 14500, 108]]
 
 func _ready() -> void:
+	_load_progress()
 	_build_world()
 	_build_player()
 	_build_traffic()
 	_build_ui()
+	_build_menu()
+	_show_home()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 func _mat(color: Color, roughness := 0.85) -> StandardMaterial3D:
@@ -213,8 +231,9 @@ func _build_ui() -> void:
 	panel.add_child(message_label)
 
 func _process(delta: float) -> void:
-	if crashed:
+	if crashed or not game_started:
 		return
+	race_time += delta
 	steer_input = Input.get_axis("ui_left", "ui_right")
 	if left_down:
 		steer_input = -1.0
@@ -249,13 +268,20 @@ func _process(delta: float) -> void:
 		if item.position.z > 70.0:
 			item.position.z -= 440.0
 	speed_label.text = "SPEED  %03d km/h" % int(speed * 2.1)
-	distance_label.text = "DISTANCE  %.2f km" % distance
+	distance_label.text = "DISTANCE  %.2f km   DRIFT %d" % [distance, drift_score]
 	nitro_bar.value = nitro
+	if abs(steer_input) > 0.6 and speed > 38.0:
+		drift_score += int(delta * speed * 0.7)
+	if distance >= 2.0:
+		_finish_race()
 
 func _crash() -> void:
 	crashed = true
+	game_started = false
 	speed = 0.0
-	message_label.text = "CRASH!\nTap to restart"
+	coins += 150 + int(distance * 100.0) + int(drift_score / 10)
+	_save_progress()
+	message_label.text = "CRASH!\nReward saved — tap to restart"
 	message_label.mouse_filter = Control.MOUSE_FILTER_STOP
 	message_label.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed:
@@ -263,3 +289,226 @@ func _crash() -> void:
 		if event is InputEventScreenTouch and event.pressed:
 			get_tree().reload_current_scene()
 	)
+
+func _load_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://racing_legends.cfg") == OK:
+		coins = int(cfg.get_value("career", "coins", 2500))
+		selected_car = str(cfg.get_value("garage", "selected_car", "Starter GT"))
+		selected_track = str(cfg.get_value("career", "track", "Himalayan Pass"))
+		owned_cars = cfg.get_value("garage", "owned_cars", ["Starter GT"])
+		upgrades = cfg.get_value("garage", "upgrades", upgrades)
+		daily_claimed_date = str(cfg.get_value("rewards", "daily_date", ""))
+
+func _save_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("career", "coins", coins)
+	cfg.set_value("career", "track", selected_track)
+	cfg.set_value("garage", "selected_car", selected_car)
+	cfg.set_value("garage", "owned_cars", owned_cars)
+	cfg.set_value("garage", "upgrades", upgrades)
+	cfg.set_value("rewards", "daily_date", daily_claimed_date)
+	cfg.save("user://racing_legends.cfg")
+
+func _build_menu() -> void:
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 5
+	add_child(menu_layer)
+	menu_root = Control.new()
+	menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(menu_root)
+
+func _clear_menu() -> void:
+	for child in menu_root.get_children():
+		child.queue_free()
+
+func _page(title_text: String) -> VBoxContainer:
+	_clear_menu()
+	var shade := ColorRect.new()
+	shade.color = Color(0.025, 0.045, 0.075, 0.97)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_root.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_root.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(760, 610)
+	center.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	panel.add_child(col)
+	var heading := Label.new()
+	heading.text = title_text
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 32)
+	col.add_child(heading)
+	return col
+
+func _add_menu_button(col: VBoxContainer, caption: String, action: Callable) -> void:
+	var b := Button.new()
+	b.text = caption
+	b.custom_minimum_size = Vector2(620, 46)
+	b.add_theme_font_size_override("font_size", 20)
+	b.pressed.connect(action)
+	col.add_child(b)
+
+func _show_home() -> void:
+	game_started = false
+	menu_layer.visible = true
+	var col := _page("RACING LEGENDS")
+	var stats := Label.new()
+	stats.text = "CAREER   •   %d CREDITS   •   %d VEHICLES" % [coins, owned_cars.size()]
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(stats)
+	_add_menu_button(col, "CAREER MODE — Start race", func(): _start_race("Career"))
+	_add_menu_button(col, "GARAGE — Cars, motorcycles and upgrades", _show_garage)
+	_add_menu_button(col, "WORLD TOUR — Choose a location", _show_tracks)
+	_add_menu_button(col, "SPECIAL EVENTS — Time trial / Drift / Stunt", _show_events)
+	_add_menu_button(col, "DAILY REWARD", _claim_daily)
+	_add_menu_button(col, "PROFILE & ACHIEVEMENTS", _show_profile)
+	var footer := Label.new()
+	footer.text = "Single-player only • No multiplayer"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(footer)
+
+func _show_garage() -> void:
+	var col := _page("GARAGE  •  " + selected_car)
+	var info := Label.new()
+	info.text = "Credits: %d    |    Owned: %d / %d" % [coins, owned_cars.size(), CARS.size()]
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(info)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(680, 350)
+	col.add_child(scroll)
+	var list := VBoxContainer.new()
+	scroll.add_child(list)
+	for item in CARS:
+		var vehicle_name: String = item[0]
+		var maker: String = item[1]
+		var price: int = item[2]
+		var speed_value: int = item[3]
+		var status := "OWNED — SELECT" if owned_cars.has(vehicle_name) else "UNLOCK — %d CR" % price
+		var b := Button.new()
+		b.text = "%s  |  %s  |  %d km/h  |  %s" % [vehicle_name, maker, int(speed_value * 2.1), status]
+		b.custom_minimum_size = Vector2(640, 42)
+		b.pressed.connect(func(): _buy_or_select(vehicle_name, price, speed_value))
+		list.add_child(b)
+	_add_menu_button(col, "UPGRADE PARTS", _show_upgrades)
+	_add_menu_button(col, "BACK", _show_home)
+
+func _buy_or_select(vehicle_name: String, price: int, speed_value: int) -> void:
+	if not owned_cars.has(vehicle_name):
+		if coins < price:
+			_show_message("Not enough credits. Complete more races.")
+			return
+		coins -= price
+		owned_cars.append(vehicle_name)
+	selected_car = vehicle_name
+	max_speed = float(speed_value)
+	_save_progress()
+	_show_garage()
+
+func _show_upgrades() -> void:
+	var col := _page("UPGRADES — " + selected_car)
+	var info := Label.new()
+	info.text = "Each upgrade costs 900 credits. Five levels per part."
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(info)
+	for part in ["Engine", "Tires", "Drivetrain", "Suspension", "PRO"]:
+		var level := int(upgrades.get(part, 0))
+		_add_menu_button(col, "%s  •  Level %d  •  Upgrade" % [part, level], func(): _upgrade_part(part))
+	_add_menu_button(col, "BACK TO GARAGE", _show_garage)
+
+func _upgrade_part(part: String) -> void:
+	if coins < 900 or int(upgrades.get(part, 0)) >= 5:
+		_show_message("Need 900 credits or this part is already maxed.")
+		return
+	coins -= 900
+	upgrades[part] = int(upgrades.get(part, 0)) + 1
+	_save_progress()
+	_show_upgrades()
+
+func _show_tracks() -> void:
+	var col := _page("WORLD TOUR")
+	for track in TRACKS:
+		_add_menu_button(col, track + ("  ✓" if selected_track == track else ""), func(): _choose_track(track))
+	_add_menu_button(col, "BACK", _show_home)
+
+func _choose_track(track: String) -> void:
+	selected_track = track
+	_save_progress()
+	_show_tracks()
+
+func _show_events() -> void:
+	var col := _page("SPECIAL EVENTS")
+	_add_menu_button(col, "TIME-LIMITED TIME TRIAL", func(): _start_race("Time Trial"))
+	_add_menu_button(col, "DRIFT ATTACK", func(): _start_race("Drift Attack"))
+	_add_menu_button(col, "NITRO CHALLENGE", func(): _start_race("Nitro Challenge"))
+	_add_menu_button(col, "STUNT RUN", func(): _start_race("Stunt Run"))
+	_add_menu_button(col, "CAR MASTERY", func(): _start_race("Car Mastery"))
+	_add_menu_button(col, "BACK", _show_home)
+
+func _claim_daily() -> void:
+	var today := Time.get_date_string_from_system()
+	if daily_claimed_date == today:
+		_show_message("Daily reward already collected. Come back tomorrow.")
+		return
+	daily_claimed_date = today
+	coins += 1200
+	_save_progress()
+	_show_message("Daily reward: 1,200 credits!")
+
+func _show_profile() -> void:
+	var col := _page("RACER PROFILE")
+	var info := Label.new()
+	info.text = "ROOKIE RACER\nGarage vehicles: %d\nCredits: %d\nAchievements:\n• First ride\n• Garage collector\n• Drift apprentice" % [owned_cars.size(), coins]
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_font_size_override("font_size", 22)
+	col.add_child(info)
+	_add_menu_button(col, "BACK", _show_home)
+
+func _show_message(message: String) -> void:
+	var col := _page("RACING LEGENDS")
+	var info := Label.new()
+	info.text = message
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(info)
+	_add_menu_button(col, "CONTINUE", _show_home)
+
+func _start_race(mode: String) -> void:
+	race_mode = mode
+	race_reward_claimed = false
+	race_time = 0.0
+	drift_score = 0
+	distance = 0.0
+	speed = 0.0
+	nitro = 100.0
+	crashed = false
+	game_started = true
+	menu_layer.visible = false
+	message_label.text = ""
+	var engine_bonus := int(upgrades.get("Engine", 0)) * 3
+	var pro_bonus := int(upgrades.get("PRO", 0)) * 2
+	max_speed = max_speed + float(engine_bonus + pro_bonus)
+	car.position = Vector3(0, 0, PLAYER_Z)
+	car.rotation = Vector3.ZERO
+	for i in range(traffic.size()):
+		traffic[i].position.z = -28.0 - i * 39.0
+
+func _finish_race() -> void:
+	if race_reward_claimed:
+		return
+	race_reward_claimed = true
+	game_started = false
+	speed = 0.0
+	var reward := 800 + int(drift_score / 4)
+	coins += reward
+	_save_progress()
+	var col := _page("EVENT COMPLETE!")
+	var info := Label.new()
+	info.text = "%s\nTrack: %s\nTime: %.1f sec\nDrift score: %d\nReward: %d credits" % [race_mode, selected_track, race_time, drift_score, reward]
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_font_size_override("font_size", 22)
+	col.add_child(info)
+	_add_menu_button(col, "RACE AGAIN", func(): _start_race(race_mode))
+	_add_menu_button(col, "MAIN MENU", _show_home)
