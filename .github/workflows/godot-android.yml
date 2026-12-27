@@ -79,10 +79,13 @@ jobs:
         id: apk
         shell: bash
         run: |
-          APK="$(find godot -type f -name '*.apk' | head -n 1)"
+          APK="$(find "$HOME/.local/share/godot/builds" -type f -name '*.apk' -print -quit 2>/dev/null || true)"
           if [ -z "$APK" ]; then
-            echo "Godot export completed without producing an APK."
-            find godot -maxdepth 5 -type f | sort | tail -100
+            APK="$(find "$GITHUB_WORKSPACE" -type f -name '*.apk' -print -quit 2>/dev/null || true)"
+          fi
+          if [ -z "$APK" ]; then
+            echo "Godot export completed but no APK was found in the Godot export directory or workspace."
+            find "$HOME/.local/share/godot/builds" "$GITHUB_WORKSPACE" -type f -name '*.apk' -print 2>/dev/null || true
             exit 1
           fi
           echo "path=$APK" >> "$GITHUB_OUTPUT"
