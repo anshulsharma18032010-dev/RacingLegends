@@ -397,29 +397,159 @@ func _show_home() -> void:
 	col.add_child(footer)
 
 func _show_garage() -> void:
-	var col := _page("GARAGE  •  " + selected_car)
-	var info := Label.new()
-	info.text = "Credits: %d    |    Owned: %d / %d" % [coins, owned_cars.size(), CARS.size()]
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(info)
+	game_started = false
+	menu_layer.visible = true
+	_clear_menu()
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.012, 0.018, 0.035, 0.94)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_root.add_child(shade)
+
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_root.add_child(root)
+
+	var header := Label.new()
+	header.text = "RACING LEGENDS     /     SHOWROOM"
+	header.position = Vector2(34, 20)
+	header.add_theme_font_size_override("font_size", 27)
+	header.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
+	root.add_child(header)
+
+	var balance := Label.new()
+	balance.text = "%d CR     •     %d / %d CARS OWNED" % [coins, owned_cars.size(), CARS.size()]
+	balance.position = Vector2(780, 27)
+	balance.size = Vector2(450, 38)
+	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	balance.add_theme_font_size_override("font_size", 18)
+	balance.add_theme_color_override("font_color", Color(0.35, 0.88, 1.0))
+	root.add_child(balance)
+
+	var car_name := Label.new()
+	car_name.text = selected_car.to_upper()
+	car_name.position = Vector2(34, 100)
+	car_name.size = Vector2(520, 55)
+	car_name.add_theme_font_size_override("font_size", 34)
+	car_name.add_theme_color_override("font_color", Color.WHITE)
+	root.add_child(car_name)
+
+	var maker_text := "PERFORMANCE MACHINE  •  " + selected_track.to_upper()
+	for item in CARS:
+		if item[0] == selected_car:
+			maker_text = str(item[1]).to_upper() + "  •  PERFORMANCE CLASS"
+			break
+	var subtitle := Label.new()
+	subtitle.text = maker_text
+	subtitle.position = Vector2(36, 151)
+	subtitle.add_theme_font_size_override("font_size", 15)
+	subtitle.add_theme_color_override("font_color", Color(0.52, 0.66, 0.78))
+	root.add_child(subtitle)
+
+	var stats_panel := PanelContainer.new()
+	stats_panel.position = Vector2(30, 225)
+	stats_panel.size = Vector2(270, 245)
+	var stats_style := StyleBoxFlat.new()
+	stats_style.bg_color = Color(0.035, 0.065, 0.10, 0.92)
+	stats_style.border_color = Color(0.10, 0.55, 0.78, 0.75)
+	stats_style.set_border_width_all(1)
+	stats_style.set_corner_radius_all(10)
+	stats_panel.add_theme_stylebox_override("panel", stats_style)
+	root.add_child(stats_panel)
+
+	var stats := VBoxContainer.new()
+	stats.add_theme_constant_override("separation", 12)
+	stats_panel.add_child(stats)
+	var stats_title := Label.new()
+	stats_title.text = "VEHICLE SPECIFICATIONS"
+	stats_title.add_theme_font_size_override("font_size", 16)
+	stats_title.add_theme_color_override("font_color", Color(0.35, 0.85, 1.0))
+	stats.add_child(stats_title)
+
+	var selected_speed := 78
+	for item in CARS:
+		if item[0] == selected_car:
+			selected_speed = int(item[3])
+			break
+	var stat_values := [
+		["TOP SPEED", clampf(float(selected_speed) / 150.0, 0.1, 1.0)],
+		["ACCELERATION", clampf(0.48 + float(upgrades.get("Engine", 0)) * 0.08, 0.1, 1.0)],
+		["HANDLING", clampf(0.55 + float(upgrades.get("Tires", 0)) * 0.07, 0.1, 1.0)],
+		["NITRO", clampf(0.60 + float(upgrades.get("PRO", 0)) * 0.06, 0.1, 1.0)]
+	]
+	for stat in stat_values:
+		var line := VBoxContainer.new()
+		line.add_theme_constant_override("separation", 3)
+		var caption := Label.new()
+		caption.text = str(stat[0])
+		caption.add_theme_font_size_override("font_size", 12)
+		caption.add_theme_color_override("font_color", Color(0.70, 0.78, 0.86))
+		line.add_child(caption)
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(220, 13)
+		bar.max_value = 1.0
+		bar.value = float(stat[1])
+		bar.show_percentage = false
+		line.add_child(bar)
+		stats.add_child(line)
+
+	var showroom_hint := Label.new()
+	showroom_hint.text = "SELECT A CAR BELOW TO VIEW ITS PERFORMANCE"
+	showroom_hint.position = Vector2(330, 420)
+	showroom_hint.size = Vector2(600, 28)
+	showroom_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	showroom_hint.add_theme_font_size_override("font_size", 14)
+	showroom_hint.add_theme_color_override("font_color", Color(0.60, 0.76, 0.88))
+	root.add_child(showroom_hint)
+
+	var strip_panel := PanelContainer.new()
+	strip_panel.position = Vector2(24, 500)
+	strip_panel.size = Vector2(1230, 166)
+	var strip_style := StyleBoxFlat.new()
+	strip_style.bg_color = Color(0.02, 0.035, 0.06, 0.97)
+	strip_style.border_color = Color(0.12, 0.34, 0.48, 0.8)
+	strip_style.set_border_width_all(1)
+	strip_style.set_corner_radius_all(8)
+	strip_panel.add_theme_stylebox_override("panel", strip_style)
+	root.add_child(strip_panel)
+
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(680, 350)
-	col.add_child(scroll)
-	var list := VBoxContainer.new()
-	scroll.add_child(list)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	strip_panel.add_child(scroll)
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 10)
+	scroll.add_child(cards)
+
 	for item in CARS:
 		var vehicle_name: String = item[0]
 		var maker: String = item[1]
 		var price: int = item[2]
 		var speed_value: int = item[3]
-		var status := "OWNED — SELECT" if owned_cars.has(vehicle_name) else "UNLOCK — %d CR" % price
-		var b := Button.new()
-		b.text = "%s  |  %s  |  %d km/h  |  %s" % [vehicle_name, maker, int(speed_value * 2.1), status]
-		b.custom_minimum_size = Vector2(640, 42)
-		b.pressed.connect(func(): _buy_or_select(vehicle_name, price, speed_value))
-		list.add_child(b)
-	_add_menu_button(col, "UPGRADE PARTS", _show_upgrades)
-	_add_menu_button(col, "BACK", _show_home)
+		var is_owned := owned_cars.has(vehicle_name)
+		var card := Button.new()
+		card.custom_minimum_size = Vector2(205, 128)
+		card.text = ("★  " if selected_car == vehicle_name else "") + vehicle_name + "\n" + maker.to_upper() + "\n" + str(int(speed_value * 2.1)) + " KM/H\n" + ("OWNED  •  SELECT" if is_owned else str(price) + " CR")
+		card.add_theme_font_size_override("font_size", 13)
+		if selected_car == vehicle_name:
+			card.modulate = Color(0.50, 0.88, 1.0)
+		card.pressed.connect(func(): _buy_or_select(vehicle_name, price, speed_value))
+		cards.add_child(card)
+
+	var upgrades_button := Button.new()
+	upgrades_button.text = "UPGRADES"
+	upgrades_button.position = Vector2(965, 115)
+	upgrades_button.size = Vector2(250, 48)
+	upgrades_button.pressed.connect(_show_upgrades)
+	root.add_child(upgrades_button)
+
+	var back_button := Button.new()
+	back_button.text = "‹  BACK"
+	back_button.position = Vector2(965, 175)
+	back_button.size = Vector2(250, 44)
+	back_button.pressed.connect(_show_home)
+	root.add_child(back_button)
 
 func _buy_or_select(vehicle_name: String, price: int, speed_value: int) -> void:
 	if not owned_cars.has(vehicle_name):
