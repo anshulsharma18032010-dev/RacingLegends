@@ -537,6 +537,7 @@ func _finish_race() -> void:
 		return
 	race_reward_claimed = true
 	game_started = false
+	menu_layer.visible = true
 	speed = 0.0
 	var reward := 800 + int(drift_score / 4)
 	coins += reward
