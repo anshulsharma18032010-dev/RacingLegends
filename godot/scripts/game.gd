@@ -139,31 +139,54 @@ func _add_trees() -> void:
 func _make_car(parent: Node3D, paint: Color) -> Node3D:
 	var vehicle := Node3D.new()
 	parent.add_child(vehicle)
-	var body_mat := _mat(paint, 0.35)
-	var glass_mat := _mat(Color(0.10, 0.19, 0.25), 0.18)
-	var black := _mat(Color(0.035, 0.04, 0.05))
-	_box(vehicle, Vector3(2.05, 0.62, 4.0), Vector3(0, 0.72, 0), body_mat)
-	_box(vehicle, Vector3(1.55, 0.72, 1.85), Vector3(0, 1.34, 0.35), glass_mat)
-	_box(vehicle, Vector3(1.72, 0.12, 0.65), Vector3(0, 1.75, -0.35), body_mat)
-	for x in [-1.0, 1.0]:
-		for z in [-1.25, 1.25]:
+	var body_mat := _mat(paint, 0.24)
+	var glass_mat := _mat(Color(0.035, 0.095, 0.14), 0.12)
+	var black := _mat(Color(0.018, 0.022, 0.028), 0.62)
+	var metal := _mat(Color(0.62, 0.68, 0.72), 0.22)
+	var lamp := _mat(Color(0.78, 0.91, 1.0), 0.12)
+	var red := _mat(Color(0.95, 0.025, 0.018), 0.18)
+	# Layered body, bonnet, cabin and rear deck create a more car-like silhouette.
+	_box(vehicle, Vector3(2.05, 0.52, 4.15), Vector3(0, 0.68, 0), body_mat)
+	_box(vehicle, Vector3(1.88, 0.22, 1.12), Vector3(0, 0.91, -1.35), body_mat)
+	_box(vehicle, Vector3(1.88, 0.18, 0.95), Vector3(0, 0.88, 1.42), body_mat)
+	_box(vehicle, Vector3(1.48, 0.68, 1.82), Vector3(0, 1.18, 0.20), glass_mat)
+	_box(vehicle, Vector3(1.55, 0.10, 1.72), Vector3(0, 1.55, 0.20), body_mat)
+	_box(vehicle, Vector3(1.58, 0.08, 0.46), Vector3(0, 1.13, -0.78), glass_mat)
+	_box(vehicle, Vector3(1.58, 0.08, 0.42), Vector3(0, 1.13, 1.08), glass_mat)
+	_box(vehicle, Vector3(2.18, 0.10, 0.28), Vector3(0, 0.40, -2.12), black)
+	_box(vehicle, Vector3(1.90, 0.12, 0.25), Vector3(0, 0.40, 2.12), black)
+	for side in [-1.0, 1.0]:
+		_box(vehicle, Vector3(0.12, 0.16, 2.9), Vector3(side * 0.99, 0.43, 0), black)
+		_box(vehicle, Vector3(0.24, 0.12, 0.24), Vector3(side * 1.08, 1.13, -0.45), body_mat)
+		for z in [-1.30, 1.30]:
 			var wheel := MeshInstance3D.new()
-			var wheel_mesh := CylinderMesh.new()
-			wheel_mesh.top_radius = 0.42
-			wheel_mesh.bottom_radius = 0.42
-			wheel_mesh.height = 0.28
-			wheel.mesh = wheel_mesh
+			var wm := CylinderMesh.new()
+			wm.top_radius = 0.43
+			wm.bottom_radius = 0.43
+			wm.height = 0.30
+			wheel.mesh = wm
 			wheel.rotation.z = PI / 2
-			wheel.position = Vector3(x, 0.48, z)
+			wheel.position = Vector3(side * 1.02, 0.48, z)
 			wheel.material_override = black
 			vehicle.add_child(wheel)
-	for x in [-0.68, 0.68]:
-		_box(vehicle, Vector3(0.34, 0.18, 0.08), Vector3(x, 0.82, -2.03), _mat(Color(1.0, 0.86, 0.55), 0.3))
-		_box(vehicle, Vector3(0.34, 0.18, 0.08), Vector3(x, 0.82, 2.03), _mat(Color(0.8, 0.06, 0.04), 0.3))
+			var rim := MeshInstance3D.new()
+			var rm := CylinderMesh.new()
+			rm.top_radius = 0.25
+			rm.bottom_radius = 0.25
+			rm.height = 0.32
+			rim.mesh = rm
+			rim.rotation.z = PI / 2
+			rim.position = wheel.position
+			rim.material_override = metal
+			vehicle.add_child(rim)
+		_box(vehicle, Vector3(0.46, 0.13, 0.08), Vector3(side * 0.64, 0.78, -2.10), lamp)
+		_box(vehicle, Vector3(0.40, 0.13, 0.08), Vector3(side * 0.64, 0.77, 2.10), red)
+	_box(vehicle, Vector3(0.75, 0.20, 0.08), Vector3(0, 0.60, -2.15), black)
+	_box(vehicle, Vector3(1.70, 0.08, 0.24), Vector3(0, 1.30, 1.82), black)
 	return vehicle
 
 func _build_player() -> void:
-	car = _make_car(self, Color(0.82, 0.08, 0.055))
+	car = _make_car(self, _paint_for_selected())
 	car.position = Vector3(0, 0, PLAYER_Z)
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 6.2, 13.5)
@@ -474,6 +497,13 @@ func _show_message(message: String) -> void:
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(info)
 	_add_menu_button(col, "CONTINUE", _show_home)
+
+func _paint_for_selected() -> Color:
+	var palette := [Color(0.86, 0.04, 0.035), Color(0.03, 0.22, 0.82), Color(0.92, 0.72, 0.08), Color(0.72, 0.75, 0.78), Color(0.04, 0.52, 0.35)]
+	for item in CARS:
+		if item[0] == selected_car:
+			return palette[CARS.find(item) % palette.size()]
+	return palette[0]
 
 func _start_race(mode: String) -> void:
 	race_mode = mode
