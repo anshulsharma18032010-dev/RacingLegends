@@ -1,23 +1,17 @@
-# Racing Legends 3D (Godot)
+# Racing Legends 3D — single-player prototype
 
-A single-player 3D arcade-racing prototype for Android, built with Godot 4.3.
+Godot 4.3 Android arcade racer.
 
-## Current build features
-- 3D low-poly Himalayan mountain road, chase camera, traffic and touch driving controls.
-- Career race loop with race completion, credits and locally saved progression.
-- Garage catalogue with named example cars from BMW, Porsche, Audi, Nissan, Chevrolet, Ford, McLaren, Lamborghini, Ferrari, Bugatti and Koenigsegg.
-- Motorcycle catalogue entries including Ducati, BMW Motorrad, Kawasaki and KTM.
-- Vehicle unlocks using earned credits.
-- Engine, tires, drivetrain, suspension and PRO upgrade levels.
-- Selectable World Tour destination labels: Himalayan Pass, Tokyo Neon Run, Venice Coastline, Iceland Ring and Nevada Desert.
-- Solo event menu: Time Trial, Drift Attack, Nitro Challenge, Stunt Run and Car Mastery.
-- Drift score, daily credit reward, racer profile and achievement display.
+## Current project contents
+- Procedural 3D car meshes built from layered body panels, cabin/glass, bumpers, wheels, rims, lights and trim.
+- Twenty named car entries: Toyota GR Supra, BMW M4 Competition, Porsche 911 GT3 RS, Audi R8 V10 Performance, Nissan GT-R Nismo, Chevrolet Corvette Z06, Ford Mustang Shelby GT500, Mercedes-AMG GT R, McLaren 570S, Lamborghini Huracan EVO, Ferrari 488 Pista, Porsche 918 Spyder, McLaren 720S, Lamborghini Aventador SVJ, Ferrari SF90 Stradale, Bugatti Chiron, Koenigsegg Jesko, Pagani Huayra, Aston Martin Valkyrie and Rimac Nevera.
+- Starter Toyota GR Supra, unlockable garage, credits and saved progress.
+- Himalayan 3D road scene, traffic, touch controls, nitro and solo career race loop.
+- Race-over menu instead of forcibly reloading the whole scene.
 - No multiplayer.
 
-## Important asset and gameplay status
-This is an early playable prototype, not a finished Asphalt-scale game. The current 3D vehicle mesh is a procedural placeholder; the catalogue names are examples and are not official licensed vehicle models. No manufacturer licences are claimed. The motorcycle entries are catalogue placeholders and do not yet have dedicated motorcycle driving physics/models. The five World Tour choices are currently menu selections; the 3D environment is still the Himalayan prototype map. Special-event entries currently launch the shared race loop; unique stunt ramps, barrel-roll/360 mechanics, fully implemented perfect-nitro timing, decals, paint editor, Racing Pass, real leaderboards and hundreds of detailed 3D vehicle assets remain future work.
+## Asset and licensing note
+The car catalogue uses real vehicle names for a personal garage theme. The current 3D car bodies are original procedural low-poly meshes, not manufacturer-supplied CAD or photorealistic licensed models. Manufacturer badges, exact brand designs and official vehicle assets are not included. Private use does not automatically grant rights to copy or redistribute third-party models, so future imported models should have a clear personal-use licence.
 
-Only add external 3D models when their download and redistribution licences explicitly permit use in this game. Manufacturer names and vehicle names are used descriptively; this project is not endorsed by those brands.
-
-## Build
-The Android APK is built by GitHub Actions using `.github/workflows/godot-android.yml`. Open the repository Actions tab and download the `RacingLegends-3D-Android` artifact from a successful run.
+## Known limitations
+This is not a finished commercial racing game. Vehicle bodies share a common procedural base rather than 20 individually sculpted models. The selected track names still share the Himalayan environment. Dedicated stunt physics, motorcycle driving, detailed environment packs, advanced damage, decal editor, Racing Pass and online features are not implemented. The Android APK must pass a new CI build and on-device test before it can be called stable.
