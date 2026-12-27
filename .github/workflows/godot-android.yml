@@ -72,6 +72,7 @@ jobs:
           godot_export_templates_download_url: https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
           relative_project_path: ./godot
           export_debug: true
+          verbose: true
           presets_to_export: Android arm64
 
       - name: Locate APK
