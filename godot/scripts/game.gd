@@ -78,6 +78,10 @@ func _build_world() -> void:
 	env.ambient_light_color = Color(0.75, 0.82, 0.95)
 	env.ambient_light_energy = 0.8
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 0.8
+	env.glow_bloom = 0.08
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.72, 0.82)
 	env.fog_density = 0.004
@@ -119,30 +123,41 @@ func _build_world() -> void:
 	_add_roadside_details()
 
 func _add_trees() -> void:
+	# GPU-instanced tree geometry: two draw groups instead of hundreds of nodes.
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.18
+	trunk_mesh.bottom_radius = 0.28
+	trunk_mesh.height = 2.2
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 1.2
+	crown_mesh.height = 2.6
+	var trunks := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = trunk_mesh
+	trunks.instance_count = 68
+	var crowns := MultiMesh.new()
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.mesh = crown_mesh
+	crowns.instance_count = 68
+	var index := 0
 	for side in [-1.0, 1.0]:
 		for i in range(34):
-			var tree := Node3D.new()
-			tree.position = Vector3(side * randf_range(11.0, 25.0), 0, 55.0 - i * 13.0)
-			var trunk := MeshInstance3D.new()
-			var trunk_mesh := CylinderMesh.new()
-			trunk_mesh.top_radius = 0.18
-			trunk_mesh.bottom_radius = 0.28
-			trunk_mesh.height = 2.2
-			trunk.mesh = trunk_mesh
-			trunk.position.y = 1.1
-			trunk.material_override = _mat(Color(0.30, 0.19, 0.12))
-			tree.add_child(trunk)
-			var crown := MeshInstance3D.new()
-			var crown_mesh := SphereMesh.new()
-			crown_mesh.radius = 1.2
-			crown_mesh.height = 2.6
-			crown.mesh = crown_mesh
-			crown.position.y = 2.8
-			crown.scale = Vector3(0.8, 1.4, 0.8)
-			crown.material_override = _mat(Color(0.10, 0.29 + randf() * 0.12, 0.17))
-			tree.add_child(crown)
-			add_child(tree)
-			scenery.append(tree)
+			var x := side * randf_range(11.0, 25.0)
+			var z := 55.0 - i * 13.0
+			var green := randf_range(0.29, 0.43)
+			trunks.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(x, 1.1, z)))
+			crowns.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3(0.8, 1.4, 0.8)), Vector3(x, 2.8, z)))
+			index += 1
+	var trunk_instance := MultiMeshInstance3D.new()
+	trunk_instance.multimesh = trunks
+	trunk_instance.material_override = _mat(Color(0.30, 0.19, 0.12))
+	add_child(trunk_instance)
+	scenery.append(trunk_instance)
+	var crown_instance := MultiMeshInstance3D.new()
+	crown_instance.multimesh = crowns
+	crown_instance.material_override = _mat(Color(0.10, 0.36, 0.19), 0.92)
+	add_child(crown_instance)
+	scenery.append(crown_instance)
 
 func _add_roadside_details() -> void:
 	var rail_mat := _mat(Color(0.34, 0.39, 0.44), 0.38)
@@ -162,6 +177,10 @@ func _make_car(parent: Node3D, paint: Color) -> Node3D:
 	var vehicle := Node3D.new()
 	parent.add_child(vehicle)
 	var body_mat := _mat(paint, 0.24)
+	body_mat.metallic = 0.32
+	body_mat.clearcoat_enabled = true
+	body_mat.clearcoat = 0.65
+	body_mat.clearcoat_roughness = 0.18
 	var glass_mat := _mat(Color(0.035, 0.095, 0.14), 0.12)
 	var black := _mat(Color(0.018, 0.022, 0.028), 0.62)
 	var metal := _mat(Color(0.62, 0.68, 0.72), 0.22)
